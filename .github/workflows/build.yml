@@ -1,0 +1,34 @@
+name: build-fet
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.56
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.8.3
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.8.3
+          host: all_os
+          target: wasm
+          arch: wasm_singlethread
+      - name: Build FET
+        run: |
+          wget https://lalescu.ro/liviu/fet/download/fet-7.14.2.tar.xz
+          tar xf fet-7.14.2.tar.xz
+          mkdir fet-7.14.2/build-wasm
+          cd fet-7.14.2/build-wasm
+          chmod +x "$QT_ROOT_DIR/bin/qmake"
+          "$QT_ROOT_DIR/bin/qmake" ../src/src-cl.pro TARGET=fetcl "QMAKE_LFLAGS+=-sMODULARIZE=1 -sEXPORT_NAME=createFet -sENVIRONMENT=worker -sINVOKE_RUN=0 -sFORCE_FILESYSTEM=1 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=5MB -sEXPORTED_RUNTIME_METHODS=FS,callMain"
+          make -j4
+          mkdir "$GITHUB_WORKSPACE/out"
+          find "$GITHUB_WORKSPACE" \( -name fetcl.js -o -name fetcl.wasm \) -not -path "*/out/*" -exec cp {} "$GITHUB_WORKSPACE/out/" \;
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fet-engine
+          path: out/
+          if-no-files-found: error
