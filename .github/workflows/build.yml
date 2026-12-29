@@ -21,9 +21,13 @@ jobs:
           wget https://lalescu.ro/liviu/fet/download/fet-7.14.2.tar.xz
           tar xf fet-7.14.2.tar.xz
           cd fet-7.14.2
-          echo "" >> src/src-cl.pro
-          echo "TARGET = fetcl" >> src/src-cl.pro
-          echo "QMAKE_LFLAGS += -sMODULARIZE=1 -sEXPORT_NAME=createFet -sENVIRONMENT=worker -sINVOKE_RUN=0 -sFORCE_FILESYSTEM=1 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=5MB -sEXPORTED_RUNTIME_METHODS=FS,callMain" >> src/src-cl.pro
+          mkdir src/shim
+          echo '#pragma once' > src/shim/QSemaphore
+          echo 'class QSemaphore { int n; public: explicit QSemaphore(int c=0):n(c){} void acquire(int k=1){n-=k;} void release(int k=1){n+=k;} bool tryAcquire(int k=1){if(n<k)return false; n-=k; return true;} bool tryAcquire(int k,int){return tryAcquire(k);} int available() const {return n;} };' >> src/shim/QSemaphore
+          echo '' >> src/src-cl.pro
+          echo 'INCLUDEPATH += $$PWD/shim' >> src/src-cl.pro
+          echo 'TARGET = fetcl' >> src/src-cl.pro
+          echo 'QMAKE_LFLAGS += -sMODULARIZE=1 -sEXPORT_NAME=createFet -sENVIRONMENT=worker -sINVOKE_RUN=0 -sFORCE_FILESYSTEM=1 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=5MB -sEXPORTED_RUNTIME_METHODS=FS,callMain' >> src/src-cl.pro
           mkdir build-wasm
           cd build-wasm
           chmod +x "$QT_ROOT_DIR/bin/qmake"
